@@ -5,7 +5,7 @@ from datetime import datetime, timedelta, timezone
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, status
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy import func
+from sqlalchemy import func, inspect, text
 from sqlalchemy.orm import Session, joinedload
 
 from app.config import get_settings
@@ -34,6 +34,7 @@ from app.schemas import (
     PaymentMethodInfo,
     PaymentOut,
     RegisterRequest,
+    UpdatePromoPreferencesRequest,
     UserResponse,
 )
 from app.security import create_access_token, decode_access_token, hash_password, verify_password
@@ -95,6 +96,15 @@ PAYMENT_METHODS: list[PaymentMethodInfo] = [
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     Base.metadata.create_all(bind=engine)
+    # Lightweight additive column check for existing local dev DBs
+    inspector = inspect(engine)
+    if "users" in inspector.get_table_names():
+        cols = {c["name"] for c in inspector.get_columns("users")}
+        with engine.begin() as conn:
+            if "email_opt_in" not in cols:
+                conn.execute(text("ALTER TABLE users ADD COLUMN email_opt_in BOOLEAN NOT NULL DEFAULT TRUE"))
+            if "whatsapp_opt_in" not in cols:
+                conn.execute(text("ALTER TABLE users ADD COLUMN whatsapp_opt_in BOOLEAN NOT NULL DEFAULT TRUE"))
     db = SessionLocal()
     try:
         seed_database(db)
@@ -135,6 +145,8 @@ def _serialize_user(user: User) -> UserResponse:
         full_name=user.full_name,
         phone=user.phone,
         loyalty_points=user.loyalty_points,
+        email_opt_in=user.email_opt_in,
+        whatsapp_opt_in=user.whatsapp_opt_in,
     )
 
 
@@ -250,6 +262,8 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)):
         phone=payload.phone.strip(),
         password_hash=hash_password(payload.password),
         loyalty_points=50,
+        email_opt_in=payload.email_opt_in,
+        whatsapp_opt_in=payload.whatsapp_opt_in,
     )
     db.add(user)
     db.commit()
@@ -272,6 +286,25 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)):
 def me(user: User | None = Depends(get_optional_user)):
     if not user:
         raise HTTPException(status_code=401, detail="Not authenticated")
+    return _serialize_user(user)
+
+
+@app.patch("/api/auth/preferences", response_model=UserResponse)
+def update_promo_preferences(
+    payload: UpdatePromoPreferencesRequest,
+    user: User | None = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+):
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    if payload.phone is not None:
+        user.phone = payload.phone.strip()
+    if payload.email_opt_in is not None:
+        user.email_opt_in = payload.email_opt_in
+    if payload.whatsapp_opt_in is not None:
+        user.whatsapp_opt_in = payload.whatsapp_opt_in
+    db.commit()
+    db.refresh(user)
     return _serialize_user(user)
 
 

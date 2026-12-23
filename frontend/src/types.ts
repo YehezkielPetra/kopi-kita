@@ -4,6 +4,8 @@ export interface User {
   full_name: string;
   phone: string;
   loyalty_points: number;
+  email_opt_in: boolean;
+  whatsapp_opt_in: boolean;
 }
 
 export interface ModifierOption {

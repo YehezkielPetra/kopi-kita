@@ -38,6 +38,7 @@ import type {
 } from "./types";
 
 const TOKEN_STORAGE_KEY = "kopi_kita_token";
+const ENTRY_MODE_KEY = "kopi_kita_entry_mode";
 
 const CUP_BACKDROPS = ["#dceeff", "#e9ccff", "#55db9c", "#ffd731", "#e9e9e9"];
 
@@ -69,6 +70,9 @@ export default function App() {
   const [guestName, setGuestName] = useState("");
   const [guestPhone, setGuestPhone] = useState("");
   const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [showWelcomeGate, setShowWelcomeGate] = useState<boolean>(
+    () => !localStorage.getItem(TOKEN_STORAGE_KEY) && !localStorage.getItem(ENTRY_MODE_KEY)
+  );
 
   // Interactive Hero Cup preview state
   const [heroTemp, setHeroTemp] = useState<"iced" | "hot">("iced");
@@ -226,12 +230,15 @@ export default function App() {
 
   const handleAuthenticated = (newToken: string, authedUser: User) => {
     localStorage.setItem(TOKEN_STORAGE_KEY, newToken);
+    localStorage.setItem(ENTRY_MODE_KEY, "member");
     setToken(newToken);
     setUser(authedUser);
+    setShowWelcomeGate(false);
   };
 
   const handleLogout = () => {
     localStorage.removeItem(TOKEN_STORAGE_KEY);
+    localStorage.removeItem(ENTRY_MODE_KEY);
     setToken(null);
     setUser(null);
     setRecentOrders([]);
@@ -245,6 +252,26 @@ export default function App() {
       fetchMe(token).then(setUser).catch(() => {});
     }
   };
+
+  if (showWelcomeGate && !user) {
+    return (
+      <AuthModal
+        fullPage
+        guestName={guestName}
+        onClose={() => {
+          localStorage.setItem(ENTRY_MODE_KEY, "guest");
+          setShowWelcomeGate(false);
+        }}
+        onAuthenticated={handleAuthenticated}
+        onContinueAsGuest={(name, phone) => {
+          localStorage.setItem(ENTRY_MODE_KEY, "guest");
+          setGuestName(name);
+          setGuestPhone(phone);
+          setShowWelcomeGate(false);
+        }}
+      />
+    );
+  }
 
   return (
     <div className="min-h-screen bg-white text-black pb-24 lg:pb-0">

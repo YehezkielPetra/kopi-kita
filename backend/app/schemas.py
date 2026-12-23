@@ -8,6 +8,8 @@ class RegisterRequest(BaseModel):
     email: str = Field(min_length=4, max_length=255)
     phone: str = Field(default="", max_length=32)
     password: str = Field(min_length=6, max_length=128)
+    email_opt_in: bool = True
+    whatsapp_opt_in: bool = True
 
 
 class LoginRequest(BaseModel):
@@ -21,6 +23,14 @@ class UserResponse(BaseModel):
     full_name: str
     phone: str
     loyalty_points: int
+    email_opt_in: bool = True
+    whatsapp_opt_in: bool = True
+
+
+class UpdatePromoPreferencesRequest(BaseModel):
+    phone: str | None = Field(default=None, max_length=32)
+    email_opt_in: bool | None = None
+    whatsapp_opt_in: bool | None = None
 
 
 class AuthResponse(BaseModel):

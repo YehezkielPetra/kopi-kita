@@ -10,6 +10,8 @@ CREATE TABLE IF NOT EXISTS users (
     phone VARCHAR(32) NOT NULL DEFAULT '',
     password_hash VARCHAR(255) NOT NULL,
     loyalty_points INTEGER NOT NULL DEFAULT 0,
+    email_opt_in BOOLEAN NOT NULL DEFAULT TRUE,
+    whatsapp_opt_in BOOLEAN NOT NULL DEFAULT TRUE,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 

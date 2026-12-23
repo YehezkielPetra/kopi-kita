@@ -32,6 +32,8 @@ class User(Base):
     phone: Mapped[str] = mapped_column(String(32), default="", nullable=False)
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     loyalty_points: Mapped[int] = mapped_column(Integer, default=120, nullable=False)
+    email_opt_in: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    whatsapp_opt_in: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
 
     orders: Mapped[list["Order"]] = relationship(back_populates="user")

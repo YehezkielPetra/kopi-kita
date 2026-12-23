@@ -64,11 +64,27 @@ export async function registerUser(payload: {
   email: string;
   phone: string;
   password: string;
+  email_opt_in: boolean;
+  whatsapp_opt_in: boolean;
 }): Promise<{ access_token: string; user: User }> {
   return request("/api/auth/register", {
     method: "POST",
     body: JSON.stringify(payload),
   });
+}
+
+export async function updatePromoPreferences(
+  payload: { phone?: string; email_opt_in?: boolean; whatsapp_opt_in?: boolean },
+  token: string
+): Promise<User> {
+  return request(
+    "/api/auth/preferences",
+    {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    },
+    token
+  );
 }
 
 export async function fetchMe(token: string): Promise<User> {
